@@ -1,0 +1,179 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_DIR: release
+  PREFIX: homelab-os
+  PRODUCT: HomeLabOS
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${VERSION}" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Les images doivent déjà être dans le commit taggé : échec explicite sinon.
+      - name: Locate and verify images
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          QCOW2="${PREFIX}-${VERSION}.qcow2"
+          IMG="${PREFIX}-${VERSION}.img"
+          SUMS="SHA256SUMS-${VERSION}"
+
+          for f in "${QCOW2}" "${IMG}.xz" "${SUMS}"; do
+            if [ ! -f "${RELEASE_DIR}/${f}" ]; then
+              echo "::error::${RELEASE_DIR}/${f} introuvable dans le commit ${GITHUB_SHA}. Pousse les fichiers AVANT le tag."
+              ls -la "${RELEASE_DIR}" 2>/dev/null || echo "(dossier absent)"
+              exit 1
+            fi
+          done
+
+          # Intégrité contre les sommes Jenkins (la .img est vérifiée après décompression à la volée)
+          expected() { awk -v f="$1" '$2 == f || $2 == "*" f { print $1 }' "${RELEASE_DIR}/${SUMS}"; }
+          check() {
+            if [ -z "$(expected "$1")" ] || [ "$(expected "$1")" != "$2" ]; then
+              echo "::error::SHA-256 invalide ou absent pour $1"
+              exit 1
+            fi
+            echo "OK : $1"
+          }
+          check "${QCOW2}" "$(sha256sum "${RELEASE_DIR}/${QCOW2}" | cut -d' ' -f1)"
+          check "${IMG}" "$(xz -dc "${RELEASE_DIR}/${IMG}.xz" | sha256sum | cut -d' ' -f1)"
+
+          mkdir -p dist
+          cp "${RELEASE_DIR}/${QCOW2}" "${RELEASE_DIR}/${IMG}.xz" dist/
+          # SHA256SUMS publié = fichiers joints + .img décompressée
+          (cd dist && sha256sum "${QCOW2}" "${IMG}.xz" > SHA256SUMS)
+          echo "$(expected "${IMG}")  ${IMG}" >> dist/SHA256SUMS
+          cat dist/SHA256SUMS
+
+      - name: Extract changelog section
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          : > changelog_section.md
+          if [ -f CHANGELOG.md ]; then
+            awk -v v="$VERSION" '
+              /^## / {
+                if (found) exit
+                h = $0
+                sub(/^## +/, "", h)
+                gsub(/\[|\]/, "", h)
+                sub(/^[Vv]ersion +/, "", h)
+                sub(/^[vV]\.?/, "", h)
+                split(h, a, " ")
+                if (a[1] == v) { found = 1; next }
+              }
+              found { print }
+            ' CHANGELOG.md > changelog_section.md
+          fi
+          if ! grep -q '[^[:space:]]' changelog_section.md; then
+            echo "::warning::Aucune section pour la version ${VERSION} dans CHANGELOG.md"
+            echo "_No changelog entry for this version._" > changelog_section.md
+          fi
+          cat changelog_section.md
+
+      - name: Build release notes
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          FENCE='```'
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          QCOW2="${PREFIX}-${VERSION}.qcow2"
+          IMG="${PREFIX}-${VERSION}.img"
+          PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+
+          {
+            cat changelog_section.md
+            cat <<EOF
+
+          ---
+
+          ## Download
+
+          HomeLabOS appliance (x86_64, **UEFI** boot, Secure Boot disabled).
+
+          - [${QCOW2}](${BASE}/${QCOW2}) : VM disk (Proxmox, KVM/QEMU)
+          - [${IMG}.xz](${BASE}/${IMG}.xz) : raw image (USB stick, physical hardware)
+          - [SHA256SUMS](${BASE}/SHA256SUMS)
+
+          ${FENCE}bash
+          curl -fLO "${BASE}/${QCOW2}"
+          curl -fLO "${BASE}/SHA256SUMS"
+          sha256sum -c --ignore-missing SHA256SUMS
+          ${FENCE}
+
+          USB stick (**erases the target disk**, replace \`/dev/sdX\`):
+
+          ${FENCE}bash
+          xz -dc ${IMG}.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+          ${FENCE}
+
+          ## First boot
+
+          The access token is printed on the console. Web UI: http://homelab.local:8080
+          Change the default \`root\` password (\`passwd\`). Python integrations need Internet access on first start.
+
+          Guide: https://github.com/${GITHUB_REPOSITORY}
+          EOF
+            if [ -n "${PREV}" ]; then
+              echo
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV}...${TAG}"
+            fi
+          } > RELEASE_NOTES.md
+
+          cat RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ env.PRODUCT }} ${{ steps.version.outputs.version }}
+          body_path: RELEASE_NOTES.md
+          draft: false
+          prerelease: ${{ steps.version.outputs.prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*
+
+      - name: Summary
+        run: |
+          {
+            echo "## Release ${GITHUB_REF_NAME}"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+            echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+          } >> "$GITHUB_STEP_SUMMARY"
