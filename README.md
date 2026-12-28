@@ -1,6 +1,8 @@
 <p align="center">
-  <img width="300" alt="Homelab.io" src="bins/homelab-ui/assets/logos/homelab.png" />
+  <img width="256" height="256" alt="homelab-icon" src="https://github.com/user-attachments/assets/e778b5c5-1729-45ee-bbf9-5751d16febf9" />
 </p>
+
+
 
 # HomeLabOS — Your self-hosted home hub
 
