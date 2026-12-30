@@ -14,9 +14,8 @@ One local dashboard for your home and your homelab: devices, media, cameras, ser
 ![Jenkins](https://img.shields.io/badge/Jenkins-CI-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
 
 ---
-
-[![Version](https://img.shields.io/badge/Version-v0.0.19-blue?style=for-the-badge&logo=github)](https://github.com/iwebbo/Win-Optimizer/releases/tag/v0.0.19)
-[![Reference](https://img.shields.io/badge/Reference-aecoding.local-ff8800?style=for-the-badge)](https://iwebbo.github.io/products/win-optimizer.html)
+[![Version](https://img.shields.io/badge/Version-v0.0.19-blue?style=for-the-badge&logo=github)](https://github.com/iwebbo/HomeLabOS.io/releases/tag/v0.0.19)
+[![Reference](https://img.shields.io/badge/Reference-aecoding.local-ff8800?style=for-the-badge)](https://iwebbo.github.io/products/homelabos.html)
 ---
 
 ## What it does
@@ -55,9 +54,11 @@ One local dashboard for your home and your homelab: devices, media, cameras, ser
 ### Demo
 > **Screenshot** : 
 
-[![Demo Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](doc/screenshot/doc.md)
+[![Demo Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](docs/GUIDE.md)
 
 ### Doc
 > **Documentation** : 
 
-[![Demo Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](doc/screenshot/doc.md)
+[![Guide Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](docs/GUIDE.md)
+[![Install Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](docs/INSTALL.md)
+
