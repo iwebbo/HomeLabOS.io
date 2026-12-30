@@ -59,6 +59,6 @@ One local dashboard for your home and your homelab: devices, media, cameras, ser
 ### Doc
 > **Documentation** : 
 
-[![Guide Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](docs/GUIDE.md)
-[![Install Badge](https://img.shields.io/badge/Demo-blue?style=for-the-badge&logo=github)](docs/INSTALL.md)
+[![Guide Badge](https://img.shields.io/badge/Guide-blue?style=for-the-badge&logo=github)](docs/GUIDE.md)
+[![Install Badge](https://img.shields.io/badge/Install-blue?style=for-the-badge&logo=github)](docs/INSTALL.md)
 
