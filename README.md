@@ -14,7 +14,7 @@ One local dashboard for your home and your homelab: devices, media, cameras, ser
 ![Jenkins](https://img.shields.io/badge/Jenkins-CI-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
 
 ---
-[![Version](https://img.shields.io/badge/Version-v0.1.76-blue?style=for-the-badge&logo=github)](https://github.com/iwebbo/HomeLabOS.io/releases/tag/v0.1.76)
+[![Version](https://img.shields.io/badge/Version-v0.1.78-blue?style=for-the-badge&logo=github)](https://github.com/iwebbo/HomeLabOS.io/releases/tag/v0.1.78)
 [![Reference](https://img.shields.io/badge/Reference-aecoding.local-ff8800?style=for-the-badge)](https://iwebbo.github.io/products/homelabos.html)
 ---
 
